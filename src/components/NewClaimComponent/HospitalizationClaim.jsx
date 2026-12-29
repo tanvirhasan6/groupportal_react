@@ -152,6 +152,7 @@ const HospitalizationClaim = () => {
     const user = useUser()
     const navigate = useNavigate()
 
+    const [disabled, setDisabled] = useState(false);
     const [prescriptionFiles, setPrescriptionFiles] = useState([]);
     const [testFiles, setTestFiles] = useState([]);
     const [receiptFiles, setReceiptFiles] = useState([]);
@@ -191,6 +192,7 @@ const HospitalizationClaim = () => {
 
     const [slotData, setSlotData] = useState([]);
     const [benefitData, setBenefitData] = useState([]);
+    const [availableClaimCount, setAvailableClaimCount] = useState(0);
 
     const [minConsultDate, setConsultMinDate] = useState(null);
     const [minAdmissionDate, setMinAdmissionMinDate] = useState(null);
@@ -200,9 +202,16 @@ const HospitalizationClaim = () => {
     const [selectedBenefit, setSelectedBenefit] = useState(null);
 
     const handleChange = (e) => {
+
+        console.log(availableClaimCount)
+
         const { name, value } = e.target;
 
         if (name === "amount") {
+            if (availableClaimCount <= 0) {
+                toast.error("No Available Claim Left for this Claim Type");
+                return;
+            }
             if (value === "") {
                 setFormData((prev) => ({ ...prev, amount: "" }));
                 return;
@@ -346,6 +355,33 @@ const HospitalizationClaim = () => {
         }
     };
 
+    const getAvailableClaim = async () => {
+        if (!formData.claimType) return toast.error("Select Claim Type first");
+        setAvailableClaimCount(0);
+        try {
+            const res = await fetch(
+                `http://localhost:5002/api/grpclaimportal/claim/availableClaim?userid=${user?.USERNAME}&policyno=${user.POLICY_NO}&slotend=${selectedSlot?.SLOT_END}&type=${formData.claimType}`,
+                {
+                    method: "GET",
+                    credentials: "include",
+                }
+            );
+            const data = await res.json();
+            if (data?.status === 404) toast.error("No Benefit Found");
+            else if (data?.status === 200) {
+                console.log('avaiable claim: ', data.result[0]);
+                setAvailableClaimCount(data.result[0]?.APPLICABLE || 0);
+                if (data.result[0]?.APPLICABLE <= 0) {
+                    setDisabled(true);
+                    toast.error("No Available Claim Left for this Claim Type");
+                }
+            }
+            else toast.error(`Available Claim Error: ${data?.message}`);
+        } catch (error) {
+            toast.error(`${error}`);
+        }
+    };
+
     const diseasesList = async () => {
         try {
             const res = await fetch(
@@ -413,7 +449,7 @@ const HospitalizationClaim = () => {
 
             setConsultMinDate(formData.claimType === "102" ? null : minAllowedDate)
             setMinDischargeDate(formData.claimType === "103" ? null : minAllowedDate)
-
+            getAvailableClaim()
         }
 
     }, [formData.claimType, selectedSlot?.GRACE_PERIOD])
@@ -453,6 +489,7 @@ const HospitalizationClaim = () => {
     }, [formData.admissionDate])
 
     const handleSubmit = async (e) => {
+
         setLoading(true)
         e.preventDefault();
 
@@ -650,7 +687,7 @@ const HospitalizationClaim = () => {
                         )}
                     </div>
 
-                    <div className='col-span-4 md:col-span-2'>
+                    <div className={`col-span-4 md:col-span-2 ${availableClaimCount > 0 ? '' : 'hidden' }`}>
                         <label className="block text-sm mb-1 text-gray-300">Amount</label>
                         <input
                             type="number"
@@ -755,8 +792,8 @@ const HospitalizationClaim = () => {
                 <div className="flex justify-center">
                     <button
                         type="submit"
-                        className="px-8 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-md shadow-md transition-all hover:scale-105"
-                        disabled={loading}
+                        className={`px-8 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold rounded-md shadow-md transition-all hover:scale-105 ${availableClaimCount > 0 ? '' : 'hidden'
+                            }`}
                     >
                         {
                             loading ? (

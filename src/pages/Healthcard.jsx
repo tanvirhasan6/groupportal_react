@@ -8,9 +8,12 @@ import signatureImg from "../assets/images/ceosign.png";
 
 export default function HealthCard() {
     const user = useUser();
+
+    console.log(user);
+
     // const canvasRef = useRef(null);
 
-    const [backSideShow,setBackSideShow] = useState(false)
+    const [backSideShow, setBackSideShow] = useState(false)
     const [frontPreview, setFrontPreview] = useState(null);
     const [frontDownload, setFrontDownload] = useState(null)
     const [loading, setLoading] = useState(false)
@@ -18,32 +21,32 @@ export default function HealthCard() {
 
     const loadImage = (src, isRemote = false) => {
         // eslint-disable-next-line no-async-promise-executor
-        return new Promise( async (resolve, reject) => {
-        try {
-            let finalSrc = src;
-            if (isRemote) {
-            const res = await fetch(src);
-            if (!res.ok) throw new Error("Failed to fetch remote image");
-            const blob = await res.blob();
-            finalSrc = URL.createObjectURL(blob);
-            }
+        return new Promise(async (resolve, reject) => {
+            try {
+                let finalSrc = src;
+                if (isRemote) {
+                    const res = await fetch(src);
+                    if (!res.ok) throw new Error("Failed to fetch remote image");
+                    const blob = await res.blob();
+                    finalSrc = URL.createObjectURL(blob);
+                }
 
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.decoding = "sync";
-            img.src = finalSrc;
-            img.onload = () => resolve(img);
-            img.onerror = reject;
-        } catch (err) {
-            reject(err);
-        }
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.decoding = "sync";
+                img.src = finalSrc;
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+            } catch (err) {
+                reject(err);
+            }
         });
     };
 
     const generateCard = async () => {
         setLoading(true);
 
-        const SCALE = 2; 
+        const SCALE = 2;
         const W = 800;
         const H = 500;
 
@@ -63,22 +66,35 @@ export default function HealthCard() {
             let companyLogo = null;
             let photo = null;
 
-            try {
-                companyLogo = await loadImage(
-                    `http://localhost:5002/image-proxy?url=http://localhost/admin/img/${user.POLICY_NO}.png`,
-                    true
-                );
-            } catch {
-                photo = null
-            }
+            const remoteBase = "https://app.zenithlifebd.com/"; // verify "web_docs" vs "web_docs"
+
 
             try {
-                photo = await loadImage(
-                    `http://localhost:5002/image-proxy?url=http://localhost/web_docs/${user.USERNAME}.jpg`,
+                companyLogo = await loadImage(
+                    `http://localhost:5002/image-proxy?url=${encodeURIComponent(`${remoteBase}/admin/img/${user.POLICY_NO}.png`)}`,
                     true
                 );
             } catch {
-                photo = null
+                companyLogo = null
+            }
+
+            const ids = [user.USERNAME, user.PERSONALID].filter(Boolean);
+
+            const photoUrls = ids.flatMap((id) => [
+                `${remoteBase}/web_docs/${id}.jpg`,
+                `${remoteBase}/web_docs/${id}.JPG`,
+                `${remoteBase}/web_docs/apps_picture/profile/PIC_${id}.jpg`,
+                `${remoteBase}/web_docs/apps_picture/profile/PIC_${id}.JPG`
+            ]);
+
+            for (const rawUrl of photoUrls) {
+                try {
+                    const proxyUrl = `http://localhost:5002/image-proxy?url=${encodeURIComponent(rawUrl)}`;
+                    photo = await loadImage(proxyUrl, true);
+                    break;
+                } catch {
+                    photo = null;
+                }
             }
 
             // Draw background
@@ -123,8 +139,8 @@ export default function HealthCard() {
 
             // Signature
             // Signature max size
-            const maxSigWidth = W * 0.15;     
-            const maxSigHeight = H * 0.07;    
+            const maxSigWidth = W * 0.15;
+            const maxSigHeight = H * 0.07;
 
             let sigW = signature.width;
             let sigH = signature.height;
@@ -189,7 +205,7 @@ export default function HealthCard() {
 
 
     // Download BOTH front + back
-    const downloadBoth = async() => {
+    const downloadBoth = async () => {
         setDownloadLoading(true)
         if (frontDownload) {
             const linkFront = document.createElement("a");
@@ -207,107 +223,107 @@ export default function HealthCard() {
 
     return (
         <div className="w-full flex flex-col gap-4">
-        {/* CARD PREVIEW */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            {/* FRONT */}
-            <div className="w-full sm:w-1/2 flex justify-center">
-                {
-                    frontPreview &&
-                    <img
-                        src={frontPreview}
-                        alt="Front Preview"
-                        className="w-full max-w-[600px] h-auto rounded shadow-md"
-                    />
-                }
+            {/* CARD PREVIEW */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+                {/* FRONT */}
+                <div className="w-full sm:w-1/2 flex justify-center">
+                    {
+                        frontPreview &&
+                        <img
+                            src={frontPreview}
+                            alt="Front Preview"
+                            className="w-full max-w-[600px] h-auto rounded shadow-md"
+                        />
+                    }
+                </div>
+
+                {/* BACK */}
+                <div className="w-full sm:w-1/2 flex justify-center">
+                    {
+                        backSideShow &&
+                        <img
+                            src={backside}
+                            alt="Backside Preview"
+                            className="w-full max-w-[600px] h-auto rounded shadow-md"
+                        />
+                    }
+                </div>
             </div>
 
-            {/* BACK */}
-            <div className="w-full sm:w-1/2 flex justify-center">
-                {
-                    backSideShow && 
-                    <img
-                        src={backside}
-                        alt="Backside Preview"
-                        className="w-full max-w-[600px] h-auto rounded shadow-md"
-                    />
-                }
+            {/* BUTTONS */}
+            <div className="flex gap-4 justify-center">
+                <button
+                    onClick={generateCard}
+                    className="px-5 py-2 bg-blue-600 text-white rounded"
+                    disabled={loading}
+                >
+                    {
+                        loading ? (
+                            <div className="flex items-center justify-center gap-2">
+                                <svg
+                                    className="animate-spin h-5 w-5 text-white"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <circle
+                                        className="opacity-25"
+                                        cx="12"
+                                        cy="12"
+                                        r="10"
+                                        stroke="currentColor"
+                                        strokeWidth="4"
+                                    ></circle>
+                                    <path
+                                        className="opacity-75"
+                                        fill="currentColor"
+                                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                                    ></path>
+                                </svg>
+                                <span>Generating...</span>
+                            </div>
+                        ) : (
+                            'Generate Card'
+                        )
+                    }
+                </button>
+
+                <button
+                    onClick={downloadBoth}
+                    className="px-5 py-2 bg-green-600 text-white rounded"
+                    disabled={!frontDownload}
+                >
+                    {
+                        downloadLoading ? (
+                            <div className="flex items-center justify-center gap-2">
+                                <svg
+                                    className="animate-spin h-5 w-5 text-white"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <circle
+                                        className="opacity-25"
+                                        cx="12"
+                                        cy="12"
+                                        r="10"
+                                        stroke="currentColor"
+                                        strokeWidth="4"
+                                    ></circle>
+                                    <path
+                                        className="opacity-75"
+                                        fill="currentColor"
+                                        d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                                    ></path>
+                                </svg>
+                                <span>Downloading...</span>
+                            </div>
+                        ) : (
+                            'Download Card'
+                        )
+                    }
+                </button>
             </div>
-        </div>
-
-        {/* BUTTONS */}
-        <div className="flex gap-4 justify-center">
-            <button
-            onClick={generateCard}
-            className="px-5 py-2 bg-blue-600 text-white rounded"
-            disabled={loading}
-            >
-            {
-                loading ? (
-                    <div className="flex items-center justify-center gap-2">
-                        <svg
-                            className="animate-spin h-5 w-5 text-white"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                        >
-                            <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                            ></circle>
-                            <path
-                                className="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                            ></path>
-                        </svg>
-                        <span>Generating...</span>
-                    </div>
-                ) : (
-                    'Generate Card'
-                )
-            }
-            </button>
-
-            <button
-            onClick={downloadBoth}
-            className="px-5 py-2 bg-green-600 text-white rounded"
-            disabled={!frontDownload}
-            >
-            {
-                downloadLoading ? (
-                    <div className="flex items-center justify-center gap-2">
-                        <svg
-                            className="animate-spin h-5 w-5 text-white"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                        >
-                            <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                            ></circle>
-                            <path
-                                className="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                            ></path>
-                        </svg>
-                        <span>Downloading...</span>
-                    </div>
-                ) : (
-                    'Download Card'
-                )
-            }
-            </button>
-        </div>
         </div>
     );
 }

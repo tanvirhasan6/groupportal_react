@@ -139,6 +139,7 @@ export default function ClaimDetails() {
 
     const [basicData, setBasicData] = useState({})
     const [additionalData, setadditionalData] = useState([])
+    const [additionalDocumentData, setadditionalDocumentData] = useState([])
     const [coverageData, setCoverageData] = useState([])
 
     const [documentData, setDocumentData] = useState([])
@@ -170,10 +171,12 @@ export default function ClaimDetails() {
 
             const data = await res.json()
 
+
             if (data.status === 200) {
                 setDetailData(data.result)
                 setBasicData(data.result?.basicData[0])
                 setadditionalData(data.result?.additionalData)
+                setadditionalDocumentData(data.result?.additionaldocumentData)
                 setCoverageData(data.result?.coverageDetails)
                 setDocumentData(data.result?.documentList)
 
@@ -432,7 +435,6 @@ export default function ClaimDetails() {
         }
     }
 
-
     return (
         <div className="w-full text-white flex justify-center items-start p-2">
             {/* <Toaster /> */}
@@ -467,20 +469,20 @@ export default function ClaimDetails() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                         {basicData.BENEFIT_CODE === '102' && (
                                             <div className="min-w-0">
-                                                <FileInput label="Discharge Files" files={dischargeFiles} setFiles={setDischargeFiles} existingFiles={documentData} allFiles={allSelectedFiles}/>
+                                                <FileInput label="Discharge Files" files={dischargeFiles} setFiles={setDischargeFiles} existingFiles={documentData} allFiles={allSelectedFiles} />
                                             </div>
                                         )}
                                         <div className="min-w-0">
-                                            <FileInput label="Prescription Files" files={prescriptionFiles} setFiles={setPrescriptionFiles} existingFiles={documentData} allFiles={allSelectedFiles}/>
+                                            <FileInput label="Prescription Files" files={prescriptionFiles} setFiles={setPrescriptionFiles} existingFiles={documentData} allFiles={allSelectedFiles} />
                                         </div>
                                         <div className="min-w-0">
-                                            <FileInput label="Medical Test Files" files={testFiles} setFiles={setTestFiles} existingFiles={documentData} allFiles={allSelectedFiles}/>
+                                            <FileInput label="Medical Test Files" files={testFiles} setFiles={setTestFiles} existingFiles={documentData} allFiles={allSelectedFiles} />
                                         </div>
                                         <div className="min-w-0">
-                                            <FileInput label="Money Receipt/ Bill Files" files={receiptFiles} setFiles={setReceiptFiles} existingFiles={documentData} allFiles={allSelectedFiles}/>
+                                            <FileInput label="Money Receipt/ Bill Files" files={receiptFiles} setFiles={setReceiptFiles} existingFiles={documentData} allFiles={allSelectedFiles} />
                                         </div>
                                         <div className="min-w-0">
-                                            <FileInput label="Other Files" files={otherFiles} setFiles={setOtherFiles} existingFiles={documentData} allFiles={allSelectedFiles}/>
+                                            <FileInput label="Other Files" files={otherFiles} setFiles={setOtherFiles} existingFiles={documentData} allFiles={allSelectedFiles} />
                                         </div>
                                     </div>
 
@@ -555,6 +557,39 @@ export default function ClaimDetails() {
                                 <DetailRow label="Remarks" value={basicData.REMARKS} />
                             </div>
                         </div>
+
+                        {
+                            Array.isArray(additionalDocumentData) && additionalDocumentData.length>0 &&
+
+                            <div className="p-2 sm:p-6 space-y-2 sm:space-y-6">
+                                <h2 className="text-lg font-semibold text-teal-400 mb-4">
+                                    Additional Requirements
+                                </h2>
+
+                                <table className="w-full border-collapse overflow-x rounded-xl backdrop-blur-lg bg-slate-900/50">
+                                    <thead>
+                                        <tr className="text-cyan-300 text-sm bg-slate-800/60">
+                                            <th className="p-2">#</th>
+                                            <th className="p-2">Particulars</th>
+                                            <th className="p-2">Date</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody >
+                                        {additionalDocumentData.map((item, i) => (
+                                            <tr
+                                                key={i}
+                                                className="text-slate-300 text-sm border-b border-slate-700/50 transition cursor-default text-center"
+                                            >
+                                                <td className="p-2">{i + 1}</td>
+                                                <td className="p-2 text-left">{item.ADDITIONAL_DOCUMENT_LIST}</td>
+                                                <td className="p-2">{item.STATUS_DATE_VIEW}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
 
                         {
                             (basicData.STATUS === 5 || basicData.STATUS === 6) &&

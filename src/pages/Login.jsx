@@ -16,7 +16,7 @@ export default function Login({ onLogin }) {
                 <div className="rounded-2xl border border-gray-700 bg-gray-900/70 backdrop-blur-md shadow-lg p-8">
                     {screen === "login" && (
                         <LogIn
-                            onForgot={() => setScreen("forgot")}
+                            // onForgot={() => setScreen("forgot")}
                             onPassword={(data) => {
                                 setUserData(data);
                                 setScreen("set");
@@ -54,6 +54,7 @@ export default function Login({ onLogin }) {
 
                     {screen === "password" && (
                         <PasswordLogin
+                            onForgot={() => setScreen("forgot")}
                             userData={userData}
                             onLogin={onLogin}
                             onBack={() => setScreen("login")}
@@ -188,7 +189,7 @@ function LogIn({ onForgot, onPassword, onSuccess, }) {
 
                 {error && <p className="text-red-400 text-sm text-center">{error}</p>}
 
-                <p className="text-red-400 underline cursor-pointer text-end" onClick={onForgot}>Forget Password ?</p>
+                {/* <p className="text-red-400 underline cursor-pointer text-end" onClick={onForgot}>Forget Password ?</p> */}
 
                 <button
                     disabled={loading}
@@ -584,7 +585,7 @@ function SetPassword({ userData, onBack, onNext, setPassword }) {
 
 // -------------------------------------------------------------------
 
-function PasswordLogin({ userData, onBack, onLogin }) {
+function PasswordLogin({ userData, onBack, onLogin, onForgot }) {
 
     const navigate = useNavigate();
 
@@ -709,6 +710,8 @@ function PasswordLogin({ userData, onBack, onLogin }) {
                         {error}
                     </p>
                 )}
+
+                <p className="text-red-400 underline cursor-pointer text-end" onClick={onForgot}>Forget Password ?</p>
 
                 <button
                     disabled={loading}
